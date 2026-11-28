@@ -1,4 +1,4 @@
-# Apache Maven Hands-On Practice
+# Apache Maven | Spring Boot Application Deployment on AWS
 
 ![Maven](https://img.shields.io/badge/Apache_Maven-C71A36?logo=apachemaven&logoColor=white)
 ![Java](https://img.shields.io/badge/Java-11%20%7C%2017-orange)
