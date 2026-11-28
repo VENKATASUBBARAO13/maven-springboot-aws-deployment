@@ -1,210 +1,265 @@
-# Apache Maven Hands-On Practice | Java Spring Boot & AWS RDS
+# Apache Maven Hands-On Practice
 
-![Maven](https://img.shields.io/badge/Apache_Maven-C71A36?logo=apachemaven&logoColor=white) ![Java](https://img.shields.io/badge/Java-17%20%7C%2011-orange) ![AWS](https://img.shields.io/badge/AWS-EC2%20%7C%20RDS-232F3E?logo=amazonaws) ![MySQL](https://img.shields.io/badge/MySQL-Database-4479A1?logo=mysql&logoColor=white)
+![Maven](https://img.shields.io/badge/Apache_Maven-C71A36?logo=apachemaven&logoColor=white)
+![Java](https://img.shields.io/badge/Java-11%20%7C%2017-orange)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot-2.7.17-6DB33F?logo=springboot&logoColor=white)
+![AWS](https://img.shields.io/badge/AWS-EC2%20%7C%20RDS-232F3E)
+![MySQL](https://img.shields.io/badge/MySQL-4479A1?logo=mysql&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?logo=streamlit&logoColor=white)
 
-## Overview
+## Project Overview
 
-This repository documents my **hands-on practice with Apache Maven**, including Java project builds, dependency management, build artifacts, and running a Spring Boot student-management application on AWS infrastructure with an Amazon RDS MySQL database.
+This repository documents my hands-on Apache Maven practice using an existing Java Spring Boot student management application. The exercise covers dependency management, Java compilation, JAR packaging and deployment of a three-tier application on AWS using separate EC2 instances and an Amazon RDS MySQL database.
 
-**Application reference:** [Java-springboot-project](https://github.com/VENKATASUBBARAO13/Java-springboot-project)  
-**Practice repository:** [maven-practice](https://github.com/VENKATASUBBARAO13/maven-practice)
+### Application Source Code
 
-> **Scope:** This is a learning and deployment exercise using an existing Spring Boot application, not a claim that the application was developed from scratch for this Maven practice. The walkthrough provides reproducible setup instructions and distinguishes documented outcomes from commands that may vary by environment.
+The application used for this practice is available in the following repository:
 
-## Technologies
+**[Java-springboot-project — View source code](https://github.com/VENKATASUBBARAO13/Java-springboot-project)**
 
-| Technology | Purpose |
-|---|---|
-| Apache Maven | Java dependency management and build lifecycle |
-| Java / JDK | Java compilation and application runtime |
-| Spring Boot | Existing student management backend |
-| Amazon EC2 | Linux host for build and application execution |
-| Amazon RDS (MySQL) | Relational database |
-| Git / GitHub | Source code and practice documentation |
+The source repository contains the Spring Boot backend, Python Streamlit frontend and supporting deployment files. This repository focuses on the Maven build and manual AWS deployment practice rather than original application development.
 
-## Important: Two Maven configurations
+## Architecture
 
-The **`maven-practice/pom.xml`** is a separate Maven exercise with `com.tcs:project:0.0.1-SNAPSHOT`, compiler release **17**, TestNG, MySQL Connector/J, Surefire, JAR and Sonar Maven plugins. Its manifest references `com.project.App`.
-
-The **source application's `backend/pom.xml`** uses **Spring Boot 2.7.17**, `com.datastore:datastore:0.0.7`, Java **11**, Spring Web, Spring Data JPA, MySQL, and the Spring Boot Maven plugin. **Use the Spring Boot backend's POM to build and run the web application.** Do not assume that the standalone practice POM produces a runnable Spring Boot JAR.
-
-## Step-by-step walkthrough
-
-### Step 1 — Prepare an Amazon RDS MySQL database
-
-1. In AWS Console, open **RDS → Databases → Create database**.
-2. Choose **MySQL** and an instance size appropriate for your lab.
-3. Set a database name, administrator username, and password. Store credentials securely.
-4. Configure VPC, subnets, and a security group. Allow **TCP 3306 from the EC2 application's security group**, not from the entire internet.
-5. Wait until the DB status is **Available** and record the endpoint.
-
-**Verification:** The practice used an Amazon RDS MySQL database named `database-1`; exact configuration may differ in a fresh setup.
-
-### Step 2 — Connect to an EC2 Linux environment
-
-Launch or use an EC2 instance with network access to the RDS database. Connect through your approved SSH or browser terminal method. Install the required JDK, Git, and Maven for the project you intend to build.
-
-Check the tools:
-
-```bash
-java -version
-mvn -version
-git --version
+```mermaid
+flowchart LR
+    U[User / Browser] -->|HTTP 8501| F[EC2 Frontend - Streamlit]
+    F -->|REST API 8084| B[EC2 Backend - Spring Boot]
+    B -->|MySQL 3306| R[(Amazon RDS MySQL)]
+    G[GitHub Source Code] --> M[Apache Maven Build]
+    M -->|Executable JAR| B
 ```
 
-> For the Spring Boot application, use a compatible JDK (the source POM targets Java 11). The separate Maven practice POM targets Java 17.
+## Technologies Used
 
-### Step 3 — Clone the existing Spring Boot application
+| Technology | Purpose |
+| --- | --- |
+| Apache Maven | Dependency management, compilation, testing and packaging |
+| Java | Backend build and runtime |
+| Spring Boot | REST API and application logic |
+| Python / Streamlit | Web frontend |
+| Amazon EC2 | Separate frontend and backend servers |
+| Amazon RDS / MySQL | Persistent student data |
+| Git / GitHub | Application source code |
+
+## Step-by-Step Implementation
+
+The steps below reconstruct the practice from the existing documentation, application configuration and lab results. Replace placeholders with your own lab values.
+
+### Step 1 — Create the RDS MySQL database
+
+- Open the AWS RDS console and create a MySQL database instance.
+- Select an appropriate lab instance class (the practice used `db.t4g.micro`).
+- Configure credentials securely and wait until the database status is **Available**.
+- Copy the RDS endpoint. The application uses the `datastore` schema and can create it if the database user has permission.
+- Allow inbound TCP **3306** on the RDS security group from the backend EC2 security group only.
+
+### Step 2 — Launch and configure EC2 instances
+
+Create two Linux EC2 instances, `backend-server` and `frontend-server`, with appropriate VPC connectivity.
+
+| Destination | Port | Allowed source |
+| --- | --- | --- |
+| Frontend EC2 | 8501 | Trusted client IP |
+| Backend EC2 | 8084 | Frontend EC2 security group |
+| RDS MySQL | 3306 | Backend EC2 security group |
+
+Use EC2 Instance Connect or approved SSH access to administer the instances. Avoid exposing the backend and database publicly.
+
+On the backend server, install Git, a compatible JDK and Maven using your Linux distribution's package manager. The application POM targets Java 11; JDK 17 can also compile Java 11 code.
+
+```bash
+git --version
+java -version
+mvn -version
+```
+
+### Step 3 — Clone the Spring Boot application
+
+On the backend server:
 
 ```bash
 git clone https://github.com/VENKATASUBBARAO13/Java-springboot-project.git
-cd Java-springboot-project
+cd Java-springboot-project/backend
 ls
-cd backend
-ls
-```
-
-The upstream repository contains `backend/`, `frontend/`, `compose/`, and CI/CD-related files. The Maven-based Spring Boot application lives in **`backend/`**.
-
-### Step 4 — Inspect the Maven project and build structure
-
-```bash
 cat pom.xml
-find src -maxdepth 4 -type f | head -40
 ```
 
-The source POM declares Spring Boot dependencies, the MySQL driver, test dependencies, and the Spring Boot Maven plugin. Maven generates compiled classes and packaged artifacts in `target/`.
+The [backend POM](https://github.com/VENKATASUBBARAO13/Java-springboot-project/blob/main/backend/pom.xml) defines the application coordinates, Java version, dependencies and Maven build plugins.
 
-**Verification:** Inspect the generated build files to understand Maven's compilation output.
+| Property | Value |
+| --- | --- |
+| Group ID | `com.datastore` |
+| Artifact ID | `datastore` |
+| Version | `0.0.7` |
+| Spring Boot | `2.7.17` |
+| Java target | `11` |
 
-### Step 5 — Examine compiled output
+### Step 4 — Configure database environment variables
 
-After a successful compilation or build, inspect the `target` folder:
+Run the following on the backend server from the backend directory:
 
 ```bash
-find target -maxdepth 5 -type f | head -60
+export MYSQL_HOST='YOUR_RDS_ENDPOINT'
+export MYSQL_USERNAME='YOUR_DB_USERNAME'
+read -rs -p 'Database password: ' MYSQL_PASSWORD
+echo
+export MYSQL_PASSWORD
+
+mkdir -p "$HOME/datastore-logs"
+export LOG_FILE_PATH="$HOME/datastore-logs/datastore.log"
 ```
 
-**Verification:** The `target/` directory contains Maven-generated compiled output.
+These variable names match the application's configuration. MySQL port `3306` and schema `datastore` are defined in the source application properties. Do not commit real passwords or endpoints to GitHub.
 
-### Step 6 — Build the Spring Boot backend with Maven
-
-Run the following **from `Java-springboot-project/backend`**:
+### Step 5 — Build the application using Maven
 
 ```bash
 mvn clean package
 ```
 
-`clean` removes prior build output, while `package` compiles, tests, and packages the application. Do not skip tests unless there is a documented reason.
+Maven resolves dependencies, compiles source code, runs tests and packages the Spring Boot application. The application includes a Spring context test, which may need working database access; configure the database before building and investigate any test failures.
 
-Inspect the results:
+Expected build result:
+
+```text
+[INFO] BUILD SUCCESS
+```
+
+The practice screenshots show a successful Maven build and repackaging of the application JAR.
+
+### Step 6 — Inspect the generated build artifacts
 
 ```bash
 ls -lh target/
+find target -maxdepth 3 -type f
 ```
 
-**Verification:** Check the Maven console for `BUILD SUCCESS` to verify that packaging completed.
-
-### Step 7 — Configure database connectivity and start the application
-
-The application needs a reachable MySQL database. Supply configuration through environment variables or the application's supported Spring configuration; avoid committing credentials to GitHub.
-
-An **example** Spring Boot environment configuration is:
-
-```bash
-export SPRING_DATASOURCE_URL='jdbc:mysql://YOUR_RDS_ENDPOINT:3306/YOUR_DATABASE'
-export SPRING_DATASOURCE_USERNAME='YOUR_DB_USER'
-read -rs -p 'Database password: ' SPRING_DATASOURCE_PASSWORD; echo
-export SPRING_DATASOURCE_PASSWORD
-```
-
-Run the packaged Spring Boot JAR, selecting the actual file produced by the build:
-
-```bash
-ls target/*.jar
-java -jar target/datastore-0.0.7.jar
-```
-
-The JAR name above follows the source POM's artifact and version; **confirm the actual filename** with `ls` first. The source application's settings or deployment scripts may require additional environment variables.
-
-**Verification:** The tested frontend ran on Streamlit port **8501**; the Spring Boot backend is a separate service and may run on a different port.
-
-### Step 8 — Open the web application
-
-For the pictured frontend running on Streamlit's port 8501, open:
+The Maven build generates the following artifacts:
 
 ```text
-http://YOUR_EC2_PUBLIC_IP:8501
+target/
+├── classes/
+├── test-classes/
+├── generated-sources/
+├── generated-test-sources/
+├── maven-archiver/
+├── maven-status/
+├── datastore-0.0.7.jar
+└── datastore-0.0.7.jar.original
 ```
 
-Your Spring Boot backend may run separately (commonly on port 8080); check its actual configuration and logs. Configure the EC2 security group to allow only the required application ports from appropriate trusted sources.
+The Spring Boot repackaged JAR contains the application and its runtime dependencies.
 
-**Verification:** Open the student-management frontend in a browser and check that it loads correctly.
+### Step 7 — Run the Spring Boot backend
 
-### Step 9 — Test student registration
-
-1. Open **Add New Student**.
-2. Enter a student name and age.
-3. Submit the form.
-4. Check for the application's confirmation message.
-
-**Verification:** Verify that the registration form returns a success indication after submission.
-
-### Step 10 — Verify the student directory
-
-1. Open **View All Students**.
-2. Confirm that the newly submitted record appears.
-3. This demonstrates application-level write/read behavior; a direct SQL query can provide additional database verification.
-
-**Verification:** Confirm that the student directory lists the newly registered record.
-
-## Separate Maven fundamentals practice
-
-This repository also includes its own `pom.xml`. To explore its lifecycle separately, run from the root of `maven-practice`:
+From the backend directory, with the environment variables from Step 4 still set:
 
 ```bash
-mvn validate
-mvn compile
-mvn test
-mvn package
-mvn clean
+nohup java -jar target/datastore-0.0.7.jar --server.port=8084 \
+  > "$HOME/datastore-logs/nohup.out" 2>&1 &
+
+tail -f "$HOME/datastore-logs/nohup.out"
 ```
 
-These are **practice commands**, suggested for practicing the Maven lifecycle. Its JAR manifest specifies `com.project.App`, so a runnable JAR depends on that class being present and correctly compiled.
+Once startup completes, open another terminal and verify the backend:
 
-## Results demonstrated
+```bash
+curl http://localhost:8084/actuator/health
+curl http://localhost:8084/student/all
+```
 
-- An available Amazon RDS MySQL database in AWS.
-- Maven/Java build artifacts generated on a Linux host.
-- A backend application supporting a browser-accessible student-management frontend.
-- A student registration workflow and a populated student directory.
+The backend listens on port **8084** and communicates with Amazon RDS MySQL.
 
-## What I learned
+### Step 8 — Configure the Streamlit frontend
 
-- Understanding Maven's `pom.xml`, dependency management, and build lifecycle.
-- Distinguishing compiled output from packaged application artifacts.
-- Building a Spring Boot backend with its own Maven configuration.
-- Connecting an EC2-hosted application to an RDS MySQL database.
-- Validating application startup and basic create/read functionality.
+On the separate frontend EC2 instance, install Git, Python 3 and pip if needed. Then run:
 
-## Troubleshooting tips
+```bash
+git clone https://github.com/VENKATASUBBARAO13/Java-springboot-project.git
+cd Java-springboot-project/frontend
 
-| Issue | What to check |
-|---|---|
-| `mvn: command not found` | Maven installation and PATH |
-| Java version mismatch | JDK version and the relevant POM's compiler target |
-| Maven build fails | Full error log, dependencies, and tests |
-| Database connection refused | RDS endpoint, security groups, VPC routing, credentials |
-| Browser cannot reach application | EC2 security group, process status, port, and bind address |
-| JAR not found | Correct directory and filename under `target/` |
+python3 -m venv venv
+source venv/bin/activate
+python -m pip install -r requirements.txt
+
+export API_URL='http://YOUR_BACKEND_PRIVATE_IP:8084'
+streamlit run app.py --server.address 0.0.0.0 --server.port 8501
+```
+
+The `API_URL` environment variable directs frontend REST requests to the backend EC2 instance.
+
+### Step 9 — Access and test the application
+
+Open the following URL from an authorized browser:
+
+```text
+http://YOUR_FRONTEND_PUBLIC_IP:8501
+```
+
+1. Select **Add New Student**.
+2. Enter a sample student name and age.
+3. Submit the registration form and verify the success message.
+4. Select **View All Students** and confirm the new record appears in the directory.
+
+The practice demonstrated successful student registration and retrieval through the frontend, backend and database.
+
+## Maven Commands
+
+| Command | Description |
+| --- | --- |
+| `mvn -version` | Check the Maven and Java environment |
+| `mvn validate` | Validate project configuration |
+| `mvn compile` | Compile Java source code |
+| `mvn test` | Run unit tests |
+| `mvn package` | Package the compiled application |
+| `mvn verify` | Run checks through the verify phase |
+| `mvn install` | Install the artifact into the local Maven repository |
+| `mvn clean` | Remove previous build output |
+| `mvn clean package` | Clean, compile, test and package the application |
+
+These commands are a lifecycle reference; the screenshots establish a successful packaged build, not that every listed command was executed.
+
+## Standalone Maven Practice POM
+
+The [pom.xml](./pom.xml) in this repository is a separate Maven fundamentals exercise. It uses Java 17 and the coordinates `com.tcs:project:0.0.1-SNAPSHOT`, with TestNG, MySQL Connector/J and Maven plugins.
+
+For the student management web application, build using the source repository's **backend/pom.xml**, not this standalone POM. The standalone POM requires its corresponding Java source files to produce a usable application.
+
+## Results
+
+- Amazon RDS MySQL database provisioned and available.
+- Maven build completed successfully with an executable Spring Boot JAR.
+- Backend and frontend deployed on separate EC2 instances.
+- Streamlit application accessed on port 8501.
+- Student registration and directory retrieval demonstrated successfully.
+
+## Key Learnings
+
+- Maven project configuration and dependency management using `pom.xml`.
+- Maven lifecycle, compilation and executable JAR packaging.
+- Running a Java application on Linux using `nohup` and inspecting logs.
+- Connecting a frontend, REST backend and MySQL database across AWS services.
+- Validating an application through end-to-end create/read functionality.
+
+## Troubleshooting
+
+| Issue | Check |
+| --- | --- |
+| Maven or Java not found | Installation, PATH and JDK compatibility |
+| Build failure | Maven logs, test failures and database connectivity |
+| Backend fails to start | Environment variables, RDS access and application logs |
+| Frontend cannot reach backend | API_URL, backend process, port 8084 and security groups |
+| Browser cannot access frontend | Streamlit process and inbound port 8501 |
+
+After the lab, stop application processes and remove unused AWS resources to avoid charges.
 
 ## References
 
-- [Maven practice repository](https://github.com/VENKATASUBBARAO13/maven-practice)
-- [Java Spring Boot application repository](https://github.com/VENKATASUBBARAO13/Java-springboot-project)
-- [Spring Boot backend POM](https://github.com/VENKATASUBBARAO13/Java-springboot-project/blob/main/backend/pom.xml)
+- [Java Spring Boot application source](https://github.com/VENKATASUBBARAO13/Java-springboot-project)
 - [Apache Maven documentation](https://maven.apache.org/guides/)
+- [Spring Boot application configuration](https://github.com/VENKATASUBBARAO13/Java-springboot-project/blob/main/backend/src/main/resources/application.properties)
 
 ---
 
-*Hands-on learning documentation based on the Maven practice and Spring Boot repository configuration.*
+Hands-on practice focused on Maven, Java application builds and AWS deployment.
